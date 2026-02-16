@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VectorConverter - SVG to PNG/JPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      .drop-zone {
+        transition: all 0.3s ease;
+        border: 2px dashed #cbd5e1;
+      }
+      .drop-zone.drag-over {
+        border-color: #3b82f6;
+        background-color: #eff6ff;
+        transform: scale(1.01);
+      }
+      .preview-container {
+        min-height: 300px;
+        background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+        background-size: 20px 20px;
+        background-color: #f8fafc;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 min-h-screen text-slate-900 font-sans">
+    <div class="max-w-4xl mx-auto py-12 px-4">
+      <!-- Header -->
+      <header class="text-center mb-10">
+        <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 mb-2">
+          VectorConverter
+        </h1>
+        <p class="text-slate-600">
+          Convert your SVG files to high-resolution raster images instantly.
+        </p>
+      </header>
+
+      <main class="space-y-6">
+        <!-- Drop Zone -->
+        <div
+          id="dropZone"
+          class="drop-zone bg-white rounded-2xl p-10 text-center cursor-pointer hover:border-slate-400"
+        >
+          <input type="file" id="fileInput" class="hidden" accept=".svg" />
+          <div class="flex flex-col items-center">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-12 w-12 text-slate-400 mb-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+              />
+            </svg>
+            <p class="text-lg font-medium text-slate-700">
+              Click to upload or drag & drop SVG
+            </p>
+            <p class="text-sm text-slate-500 mt-1">
+              Files are processed locally in your browser
+            </p>
+          </div>
+        </div>
+
+        <!-- Conversion Workspace (Hidden by default) -->
+        <div
+          id="workspace"
+          class="hidden grid grid-cols-1 md:grid-cols-2 gap-6"
+        >
+          <!-- Preview Section -->
+          <div
+            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"
+          >
+            <h2
+              class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-4"
+            >
+              Preview
+            </h2>
+            <div
+              id="previewArea"
+              class="preview-container rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden p-4"
+            >
+              <!-- SVG will be injected here -->
+            </div>
+            <div
+              id="fileInfo"
+              class="mt-4 text-xs text-slate-400 font-mono"
+            ></div>
+          </div>
+
+          <!-- Controls Section -->
+          <div
+            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between"
+          >
+            <div>
+              <h2
+                class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-4"
+              >
+                Export Settings
+              </h2>
+
+              <!-- Format -->
+              <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-700 mb-2"
+                  >Output Format</label
+                >
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    id="formatPng"
+                    class="px-4 py-2 text-sm font-medium rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700"
+                  >
+                    PNG (Transparent)
+                  </button>
+                  <button
+                    id="formatJpg"
+                    class="px-4 py-2 text-sm font-medium rounded-lg border-2 border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  >
+                    JPEG (White BG)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Sizing -->
+              <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-700 mb-2"
+                  >Scale / Size</label
+                >
+                <div class="flex items-center gap-4">
+                  <div class="flex-1">
+                    <input
+                      type="number"
+                      id="scaleInput"
+                      value="1"
+                      min="0.1"
+                      step="0.1"
+                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                    <span class="text-[10px] text-slate-400 mt-1 block"
+                      >Multiplier (e.g. 2 for 2x size)</span
+                    >
+                  </div>
+                  <div class="text-slate-300">or</div>
+                  <div class="flex-1">
+                    <input
+                      type="number"
+                      id="widthInput"
+                      placeholder="Width"
+                      class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                    <span
+                      class="text-[10px] text-slate-400 mt-1 block text-right"
+                      >Target Width (px)</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              id="downloadBtn"
+              class="w-full bg-slate-900 text-white font-bold py-4 rounded-xl hover:bg-black transition-colors flex items-center justify-center gap-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Export Image
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="mt-12 text-center text-slate-400 text-sm">
+        <p>Made with &hearts; for high-quality vectors.</p>
+      </footer>
+    </div>
+
+    <!-- Feedback Message -->
+    <div
+      id="toast"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg text-sm opacity-0 pointer-events-none transition-opacity"
+    >
+      Image downloaded!
+    </div>
+
+    <script>
+      const dropZone = document.getElementById("dropZone");
+      const fileInput = document.getElementById("fileInput");
+      const workspace = document.getElementById("workspace");
+      const previewArea = document.getElementById("previewArea");
+      const fileInfo = document.getElementById("fileInfo");
+      const scaleInput = document.getElementById("scaleInput");
+      const widthInput = document.getElementById("widthInput");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const formatPng = document.getElementById("formatPng");
+      const formatJpg = document.getElementById("formatJpg");
+      const toast = document.getElementById("toast");
+
+      let currentSvgString = "";
+      let currentFileName = "vector";
+      let currentFormat = "image/png";
+      let nativeWidth = 0;
+      let nativeHeight = 0;
+
+      // UI Handlers
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove("opacity-0");
+        setTimeout(() => toast.classList.add("opacity-0"), 3000);
+      }
+
+      formatPng.addEventListener("click", () => {
+        currentFormat = "image/png";
+        formatPng.className =
+          "px-4 py-2 text-sm font-medium rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700";
+        formatJpg.className =
+          "px-4 py-2 text-sm font-medium rounded-lg border-2 border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200";
+      });
+
+      formatJpg.addEventListener("click", () => {
+        currentFormat = "image/jpeg";
+        formatJpg.className =
+          "px-4 py-2 text-sm font-medium rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-700";
+        formatPng.className =
+          "px-4 py-2 text-sm font-medium rounded-lg border-2 border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200";
+      });
+
+      // Drop Zone Logic
+      dropZone.addEventListener("click", () => fileInput.click());
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+
+      ["dragleave", "drop"].forEach((evt) => {
+        dropZone.addEventListener(evt, () =>
+          dropZone.classList.remove("drag-over"),
+        );
+      });
+
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const files = e.dataTransfer.files;
+        if (files.length) handleFile(files[0]);
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+      });
+
+      function handleFile(file) {
+        if (file.type !== "image/svg+xml" && !file.name.endsWith(".svg")) {
+          alert("Please upload a valid SVG file.");
+          return;
+        }
+
+        currentFileName = file.name.replace(/\.[^/.]+$/, "");
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          processSvg(e.target.result);
+        };
+        reader.readAsText(file);
+      }
+
+      function processSvg(svgText) {
+        const parser = new DOMParser();
+        const svgDoc = parser.parseFromString(svgText, "image/svg+xml");
+
+        // Basic error handling for malformed SVGs
+        const parserError = svgDoc.querySelector("parsererror");
+        if (parserError) {
+          alert(
+            "The SVG file appears to be malformed and cannot be processed.",
+          );
+          return;
+        }
+
+        const svgEl = svgDoc.documentElement;
+
+        // Ensure XML namespace exists (critical for <img> rendering)
+        if (!svgEl.getAttribute("xmlns")) {
+          svgEl.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        }
+
+        // Detect Dimensions
+        let width = parseFloat(svgEl.getAttribute("width"));
+        let height = parseFloat(svgEl.getAttribute("height"));
+
+        // Fallback to viewBox if width/height are missing or non-numeric
+        if (isNaN(width) || isNaN(height)) {
+          const viewBox = svgEl.viewBox.baseVal;
+          if (viewBox && viewBox.width && viewBox.height) {
+            width = viewBox.width;
+            height = viewBox.height;
+          } else {
+            // Final fallback
+            width = 500;
+            height = 500;
+          }
+        }
+
+        nativeWidth = width;
+        nativeHeight = height;
+
+        // Re-serialize to ensure we have a clean, valid XML string
+        currentSvgString = new XMLSerializer().serializeToString(svgEl);
+
+        // Update UI
+        previewArea.innerHTML = "";
+        const previewClone = svgEl.cloneNode(true);
+        previewClone.style.maxWidth = "100%";
+        previewClone.style.maxHeight = "100%";
+        previewClone.style.height = "auto";
+        previewArea.appendChild(previewClone);
+
+        fileInfo.textContent = `Original Size: ${Math.round(nativeWidth)} x ${Math.round(nativeHeight)}px`;
+        widthInput.value = Math.round(nativeWidth);
+        scaleInput.value = 1;
+        workspace.classList.remove("hidden");
+
+        workspace.scrollIntoView({ behavior: "smooth" });
+      }
+
+      // Calculation sync
+      widthInput.addEventListener("input", () => {
+        if (nativeWidth) {
+          scaleInput.value = (widthInput.value / nativeWidth).toFixed(2);
+        }
+      });
+
+      scaleInput.addEventListener("input", () => {
+        if (nativeWidth) {
+          widthInput.value = Math.round(nativeWidth * scaleInput.value);
+        }
+      });
+
+      // Conversion Core Logic
+      downloadBtn.addEventListener("click", async () => {
+        if (!currentSvgString) return;
+
+        const scale = parseFloat(scaleInput.value) || 1;
+        const targetWidth = Math.max(1, nativeWidth * scale);
+        const targetHeight = Math.max(1, nativeHeight * scale);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext("2d");
+
+        // Handle background for JPEG (Canvas is transparent by default)
+        if (currentFormat === "image/jpeg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Create a safe URL from the SVG string
+        const svgBlob = new Blob([currentSvgString], {
+          type: "image/svg+xml;charset=utf-8",
+        });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = "Processing...";
+
+        img.onload = () => {
+          try {
+            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+            const ext = currentFormat === "image/png" ? "png" : "jpg";
+            const dataUrl = canvas.toDataURL(currentFormat, 0.92);
+
+            const link = document.createElement("a");
+            link.download = `${currentFileName}_${Math.round(targetWidth)}px.${ext}`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("Download started!");
+          } catch (err) {
+            console.error(err);
+            alert(
+              "Security Error: The SVG contains external resources that prevent conversion.",
+            );
+          } finally {
+            URL.revokeObjectURL(url);
+            downloadBtn.disabled = false;
+            downloadBtn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Export Image
+                    `;
+          }
+        };
+
+        img.onerror = () => {
+          alert(
+            "Failed to render SVG. This usually happens if the SVG uses external fonts or images that are blocked.",
+          );
+          URL.revokeObjectURL(url);
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = "Export Image";
+        };
+
+        img.src = url;
+      });
+    </script>
+  </body>
+</html>
